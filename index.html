@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Win Win Maw — QR Code Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f6f7f9;
+      color: #0f172a;
+      overflow-x: clip;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #0f172a;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+    }
+    .preview-stage {
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    /* Keep QR square, centered, and aspect-ratio safe without clipping */
+    #qr-container {
+      width: 240px;
+      height: 240px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    @media (min-width: 640px) {
+      #qr-container {
+        width: 288px;
+        height: 288px;
+      }
+    }
+    #qr-container > svg,
+    #qr-container > canvas {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto !important;
+      height: auto !important;
+      display: block;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-slate-200 selection:text-slate-900">
+
+  <header class="w-full max-w-6xl mx-auto px-4 pt-6 pb-3 sm:px-6 sm:pt-8 sm:pb-4 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-slate-900 shadow-sm flex items-center justify-center shrink-0">
+        <span class="text-white font-bold text-sm tracking-tight">WM</span>
+      </div>
+      <div class="truncate">
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 truncate">Win Win Maw QR Studio</h1>
+        <p class="text-[11px] sm:text-xs text-slate-500 truncate">Level H · 30% Error Correction</p>
+      </div>
+    </div>
+    <span class="inline-flex items-center gap-1.5 shrink-0 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-medium bg-white text-slate-700 border border-slate-200">
+      <span class="w-2 h-2 rounded-full bg-slate-900"></span>
+      Scannable
+    </span>
+  </header>
+
+  <main class="w-full max-w-6xl mx-auto px-4 sm:px-6 py-3 pb-14">
+    <div class="flex flex-col lg:grid lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+      <!-- Live Preview (Top on mobile) -->
+      <aside class="w-full lg:col-span-5 lg:order-2 flex flex-col items-center lg:sticky lg:top-8">
+        <div class="w-full bg-white rounded-3xl shadow-sm p-5 sm:p-7 flex flex-col items-center border border-slate-200/70">
+          <div class="preview-stage w-full flex items-center justify-center p-4 sm:p-6 rounded-2xl bg-slate-50">
+            <div id="qr-container" class="bg-white rounded-2xl shadow-sm p-3 border border-slate-100"></div>
+          </div>
+
+          <div class="w-full grid grid-cols-2 gap-3 mt-5">
+            <button
+              type="button"
+              id="download-png"
+              class="w-full py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-sm font-semibold transition-all flex items-center justify-center gap-2"
+            >
+              <span>PNG</span>
+            </button>
+            <button
+              type="button"
+              id="download-svg"
+              class="w-full py-3.5 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-900 text-sm font-semibold transition-all flex items-center justify-center gap-2 border border-slate-200"
+            >
+              <span>SVG</span>
+            </button>
+          </div>
+
+          <div class="w-full mt-4 p-3 rounded-2xl bg-slate-50 text-left">
+            <p class="text-[11px] sm:text-xs text-slate-600 leading-relaxed">
+              <strong>Tip:</strong> Keep dots dark on pure white; test-scan before printing.
+            </p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Controls -->
+      <section class="w-full lg:col-span-7 lg:order-1 bg-white rounded-3xl shadow-sm p-5 sm:p-8 space-y-6 sm:space-y-7 border border-slate-200/70">
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="qr-url" class="text-sm font-semibold text-slate-800">Destination URL</label>
+            <button type="button" id="reset-url-btn" class="text-xs font-semibold text-slate-700 hover:text-slate-900 py-1 px-2 -mr-2">
+              Reset default
+            </button>
+          </div>
+          <input
+            id="qr-url"
+            type="url"
+            inputmode="url"
+            value="https://winwinmaw2027.netlify.app/"
+            class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900 border border-slate-200"
+          />
+        </div>
+
+        <div class="space-y-3">
+          <label class="text-sm font-semibold text-slate-800 block">Center Logo</label>
+          <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              id="use-default-logo"
+              class="w-full sm:w-auto justify-center px-4 py-3 rounded-2xl text-sm font-medium bg-slate-900 text-white hover:bg-slate-800 transition-colors"
+            >
+              WM Monogram
+            </button>
+            <label class="w-full sm:w-auto justify-center cursor-pointer px-4 py-3 rounded-2xl text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors flex items-center gap-2">
+              <span>Upload Custom Logo</span>
+              <input id="logo-upload" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" class="hidden" />
+            </label>
+            <button
+              type="button"
+              id="remove-logo-btn"
+              class="w-full sm:w-auto justify-center px-4 py-3 rounded-2xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors"
+            >
+              No Logo
+            </button>
+          </div>
+          <p id="logo-status" class="text-xs text-slate-500">Using built-in WM monogram badge.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div class="space-y-2.5">
+            <label for="fg-color" class="text-sm font-semibold text-slate-800 block">Dot &amp; Finder Color</label>
+            <div class="flex items-center gap-3">
+              <input id="fg-color" type="color" value="#0F172A" class="w-12 h-12 rounded-2xl cursor-pointer bg-transparent border-0 p-0 shrink-0" />
+              <input id="fg-color-text" type="text" value="#0F172A" class="w-full sm:w-28 px-3 py-3 rounded-xl bg-slate-50 text-sm font-mono text-slate-700 uppercase focus:outline-none focus:ring-2 focus:ring-slate-900 border border-slate-200" />
+            </div>
+            <div class="flex items-center gap-3 pt-1">
+              <button type="button" data-color="#0F172A" class="swatch w-8 h-8 rounded-full bg-[#0F172A] ring-2 ring-offset-2 ring-slate-900" title="Obsidian"></button>
+              <button type="button" data-color="#1E1B4B" class="swatch w-8 h-8 rounded-full bg-[#1E1B4B] hover:scale-110 transition-transform" title="Deep Indigo"></button>
+              <button type="button" data-color="#292524" class="swatch w-8 h-8 rounded-full bg-[#292524] hover:scale-110 transition-transform" title="Warm Espresso"></button>
+              <button type="button" data-color="#1D4ED8" class="swatch w-8 h-8 rounded-full bg-[#1D4ED8] hover:scale-110 transition-transform" title="Cobalt"></button>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <label class="text-sm font-semibold text-slate-800 block">Dot Style</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-style="rounded" class="style-btn px-3 py-3 rounded-2xl text-xs font-semibold bg-slate-900 text-white">Rounded</button>
+              <button type="button" data-style="square" class="style-btn px-3 py-3 rounded-2xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Square</button>
+              <button type="button" data-style="dots" class="style-btn px-3 py-3 rounded-2xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Dots</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-1">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label for="logo-size" class="text-sm font-semibold text-slate-800">Logo Size</label>
+              <span id="logo-size-val" class="text-xs font-mono font-medium text-slate-800 bg-slate-100 px-2.5 py-0.5 rounded-md">20%</span>
+            </div>
+            <input id="logo-size" type="range" min="14" max="24" value="20" class="w-full" />
+          </div>
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label for="qr-margin" class="text-sm font-semibold text-slate-800">Quiet Zone Margin</label>
+              <span id="qr-margin-val" class="text-xs font-mono font-medium text-slate-800 bg-slate-100 px-2.5 py-0.5 rounded-md">16px</span>
+            </div>
+            <input id="qr-margin" type="range" min="8" max="40" value="16" class="w-full" />
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const DEFAULT_URL = 'https://winwinmaw2027.netlify.app/';
+      const DEFAULT_LOGO_SVG = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="200" height="200">
+          <rect x="0" y="0" width="100" height="100" rx="22" fill="#FFFFFF"/>
+          <rect x="8" y="8" width="84" height="84" rx="18" fill="#0F172A"/>
+          <text x="50" y="62" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="36" font-weight="700" fill="#FFFFFF">WM</text>
+        </svg>
+      `.trim();
+      const DEFAULT_LOGO_DATA_URL = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(DEFAULT_LOGO_SVG);
+
+      let currentLogo = DEFAULT_LOGO_DATA_URL;
+      let currentDotStyle = 'rounded';
+      let currentColor = '#0F172A';
+      let currentMargin = 16;
+      let currentLogoSize = 0.20;
+
+      const urlInput = document.getElementById('qr-url');
+      const resetUrlBtn = document.getElementById('reset-url-btn');
+      const fgColorInput = document.getElementById('fg-color');
+      const fgColorText = document.getElementById('fg-color-text');
+      const logoSizeInput = document.getElementById('logo-size');
+      const logoSizeVal = document.getElementById('logo-size-val');
+      const qrMarginInput = document.getElementById('qr-margin');
+      const qrMarginVal = document.getElementById('qr-margin-val');
+      const useDefaultLogoBtn = document.getElementById('use-default-logo');
+      const logoUploadInput = document.getElementById('logo-upload');
+      const removeLogoBtn = document.getElementById('remove-logo-btn');
+      const logoStatus = document.getElementById('logo-status');
+      const downloadPngBtn = document.getElementById('download-png');
+      const downloadSvgBtn = document.getElementById('download-svg');
+      const qrContainer = document.getElementById('qr-container');
+
+      function getQrSize() {
+        return window.innerWidth < 640 ? 216 : 264;
+      }
+
+      const initialSize = getQrSize();
+      const qrCode = new QRCodeStyling({
+        width: initialSize,
+        height: initialSize,
+        type: 'svg',
+        data: DEFAULT_URL,
+        margin: currentMargin,
+        image: currentLogo,
+        qrOptions: { typeNumber: 0, mode: 'Byte', errorCorrectionLevel: 'H' },
+        imageOptions: { hideBackgroundDots: true, imageSize: currentLogoSize, margin: 6, crossOrigin: 'anonymous' },
+        dotsOptions: { color: currentColor, type: currentDotStyle },
+        backgroundOptions: { color: '#FFFFFF' },
+        cornersSquareOptions: { color: currentColor, type: 'extra-rounded' },
+        cornersDotOptions: { color: currentColor, type: 'dot' }
+      });
+
+      qrCode.append(qrContainer);
+
+      function updateQR() {
+        const cornerType = currentDotStyle === 'square' ? 'square' : 'extra-rounded';
+        const cornerDotType = currentDotStyle === 'square' ? 'square' : 'dot';
+        const size = getQrSize();
+        qrCode.update({
+          width: size,
+          height: size,
+          data: urlInput.value.trim() || DEFAULT_URL,
+          margin: currentMargin,
+          image: currentLogo || undefined,
+          imageOptions: { hideBackgroundDots: true, imageSize: currentLogoSize, margin: 6, crossOrigin: 'anonymous' },
+          dotsOptions: { color: currentColor, type: currentDotStyle },
+          cornersSquareOptions: { color: currentColor, type: cornerType },
+          cornersDotOptions: { color: currentColor, type: cornerDotType }
+        });
+      }
+
+      let resizeTimer;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(updateQR, 120);
+      });
+
+      urlInput.addEventListener('input', updateQR);
+      resetUrlBtn.addEventListener('click', () => { urlInput.value = DEFAULT_URL; updateQR(); });
+
+      function setColor(val) {
+        currentColor = val;
+        fgColorInput.value = val;
+        fgColorText.value = val.toUpperCase();
+        document.querySelectorAll('.swatch').forEach((btn) => {
+          btn.classList.toggle('ring-2', btn.dataset.color.toLowerCase() === val.toLowerCase());
+          btn.classList.toggle('ring-offset-2', btn.dataset.color.toLowerCase() === val.toLowerCase());
+          btn.classList.toggle('ring-slate-900', btn.dataset.color.toLowerCase() === val.toLowerCase());
+        });
+        updateQR();
+      }
+
+      fgColorInput.addEventListener('input', (e) => setColor(e.target.value));
+      fgColorText.addEventListener('input', (e) => {
+        const v = e.target.value.trim();
+        if (/^#[0-9A-Fa-f]{6}$/.test(v)) setColor(v);
+      });
+      document.querySelectorAll('.swatch').forEach((btn) => btn.addEventListener('click', () => setColor(btn.dataset.color)));
+
+      document.querySelectorAll('.style-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentDotStyle = btn.dataset.style;
+          document.querySelectorAll('.style-btn').forEach((b) => {
+            b.className = 'style-btn px-3 py-3 rounded-2xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+          });
+          btn.className = 'style-btn px-3 py-3 rounded-2xl text-xs font-semibold bg-slate-900 text-white';
+          updateQR();
+        });
+      });
+
+      logoSizeInput.addEventListener('input', (e) => {
+        const pct = parseInt(e.target.value, 10);
+        currentLogoSize = pct / 100;
+        logoSizeVal.textContent = `${pct}%`;
+        updateQR();
+      });
+
+      qrMarginInput.addEventListener('input', (e) => {
+        currentMargin = parseInt(e.target.value, 10);
+        qrMarginVal.textContent = `${currentMargin}px`;
+        updateQR();
+      });
+
+      useDefaultLogoBtn.addEventListener('click', () => {
+        currentLogo = DEFAULT_LOGO_DATA_URL;
+        logoStatus.textContent = 'Using built-in WM monogram badge.';
+        updateQR();
+      });
+
+      removeLogoBtn.addEventListener('click', () => {
+        currentLogo = '';
+        logoUploadInput.value = '';
+        logoStatus.textContent = 'No center logo selected.';
+        updateQR();
+      });
+
+      logoUploadInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          currentLogo = ev.target.result;
+          logoStatus.textContent = `Custom logo loaded: ${file.name}`;
+          updateQR();
+        };
+        reader.readAsDataURL(file);
+      });
+
+      downloadPngBtn.addEventListener('click', async () => {
+        const baseSize = getQrSize();
+        const exportQR = new QRCodeStyling({
+          width: 1024,
+          height: 1024,
+          type: 'canvas',
+          data: urlInput.value.trim() || DEFAULT_URL,
+          margin: Math.round(currentMargin * (1024 / baseSize)),
+          image: currentLogo || undefined,
+          qrOptions: { typeNumber: 0, mode: 'Byte', errorCorrectionLevel: 'H' },
+          imageOptions: { hideBackgroundDots: true, imageSize: currentLogoSize, margin: 16, crossOrigin: 'anonymous' },
+          dotsOptions: { color: currentColor, type: currentDotStyle },
+          backgroundOptions: { color: '#FFFFFF' },
+          cornersSquareOptions: { color: currentColor, type: currentDotStyle === 'square' ? 'square' : 'extra-rounded' },
+          cornersDotOptions: { color: currentColor, type: currentDotStyle === 'square' ? 'square' : 'dot' }
+        });
+        await exportQR.download({ name: 'winwinmaw-qr', extension: 'png' });
+      });
+
+      downloadSvgBtn.addEventListener('click', () => qrCode.download({ name: 'winwinmaw-qr', extension: 'svg' }));
+    })();
+  </script>
+</body>
+</html>
